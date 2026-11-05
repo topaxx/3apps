@@ -79,6 +79,7 @@ input[type=text].tx{font:inherit;font-size:.85rem;flex:1;min-width:0;border:1px 
 .fld .ck svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fld.radio .ck{border-radius:50%}
 .fld.printed .ck{background:transparent}
+.fld .ck .wipe{position:absolute;inset:14%;background:#fff}
 .noOutlines .fld .fi:not(:focus),.noOutlines .fld .ck:not(:focus){outline-color:transparent;background:transparent}
 .fld .fh{position:absolute;display:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;padding:0;font-size:9px;line-height:10px;text-align:center;color:#fff;z-index:3}
 .fld .fh.mv{left:-16px;top:50%;margin-top:-7px;background:var(--accent);cursor:move}
@@ -316,7 +317,7 @@ async function openPdf(file, append) {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-    if (!append) { if (dirty && !confirm("Discard the changes in the current PDF?")) { $("pdfIn").value = ""; return; } sources = []; pages = []; placements = []; fields = []; dirty = false; baseName = file.name.replace(/\.pdf$/i, "") || "document"; }
+    if (!append) { if (dirty && !confirm("Discard the changes in the current PDF?")) { $("pdfIn").value = ""; return; } sources = []; pages = []; placements = []; fields = []; undoStack.length = 0; dirty = false; baseName = file.name.replace(/\.pdf$/i, "") || "document"; }
     const src = sources.push({ name: file.name, bytes, doc }) - 1;
     for (let i = 0; i < doc.numPages; i++) {
       const p = await doc.getPage(i + 1); const vp = p.getViewport({ scale: 1 });
@@ -350,6 +351,7 @@ function renderPages() {
     // "+ Text field" / "+ Checkmark" also work on top of detected fields (e.g. a row of boxes taken for checkboxes)
     el.addEventListener("pointerdown", e => {
       if (!(armed?.type === "field" || armed?.type === "mark") || !e.target.closest?.(".fld") || e.target.closest(".fh")) return;
+      if (armed.type === "mark" && e.target.closest(".ck")) return;
       e.stopPropagation(); placeField(p, e);
       const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener("click", eat, true); window.addEventListener("pointerup", () => setTimeout(() => window.removeEventListener("click", eat, true), 0), { once: true });
@@ -434,6 +436,14 @@ function startDrag(e, pl, p, mode) {
   el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") { disarm(); select(null); } });
+// Ctrl+Z: undo checkbox ticks and placed checkmarks (text inputs keep their own undo)
+const undoStack = [];
+function pushUndo(fn) { undoStack.push(fn); if (undoStack.length > 200) undoStack.shift(); }
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+  const a = document.activeElement; if (a && (a.matches("input,textarea,select") || a.isContentEditable)) return;
+  const fn = undoStack.pop(); if (fn) { e.preventDefault(); fn(); }
+});
 // ===== form fields =====
 // field: {id, key (page), kind:'text'|'check'|'radio'|'choice', src:'acro'|'auto'|'manual', x,y,w,h (viewport pt @1, top-left),
 //         value (string | bool), fs, name?, on? (export value), options?, multi?, ro?, printed?, caps?}
@@ -785,15 +795,14 @@ async function detectPage(p, keep) {
   // drawn blank lines, minus the edges of boxes (Word draws checkboxes as four hairline fills)
   const segs = vec.segs.filter(s => ![...boxes, ...vec.combs].some(b => s.x0 > b.x - 2 && s.x1 < b.x + b.w + 2 && s.y > b.y - 2 && s.y < b.y + b.h + 2));
   const texts = await textLineFields(page, vp, p, { segs, combs: vec.combs });
-  const checks = boxes.map(b => ({ id: uid(), key: p.key, kind: "check", src: "auto", x: b.x, y: b.y, w: b.w, h: b.h, value: false, printed: b.inkR > 0.12 }));
+  const checks = boxes.map(b => ({ id: uid(), key: p.key, kind: "check", src: "auto", x: b.x, y: b.y, w: b.w, h: b.h, value: b.inkR > 0.12, printed: b.inkR > 0.12 }));
   return [...texts, ...checks];
 }
 async function detectSource(si, again) {
   const mine = pages.filter(p => p.src === si); if (!mine.length) return;
   $("formInfo").textContent = "Looking for form fields…";
   let found = [];
-  try { for (const p of mine) found.push(...await detectPage(p)); }
-  catch (e) { console.error(e); toast("Field detection failed: " + (e.message || e), 4000); }
+  for (const p of mine) { try { found.push(...await detectPage(p)); } catch (e) { console.error(e); toast(`Field detection failed on page ${p.idx + 1}: ` + (e.message || e), 4000); } }
   const keys = new Set(mine.map(p => p.key));
   if (again) {
     // keep typed values / manual fields; replace detected ones
@@ -848,13 +857,13 @@ function drawField(f, append) {
       inp = document.createElement("div"); inp.className = "ck"; inp.tabIndex = 0; inp.setAttribute("role", f.kind === "radio" ? "radio" : "checkbox");
       const toggle = () => {
         if (f.ro) return;
-        if (f.printed && !f.value) { toast("This box is already printed as ticked"); return; }
         if (f.kind === "radio") { if (f.value) return; for (const o of fields) if (o.kind === "radio" && o.name === f.name && o !== f && o.value) { o.value = false; drawField(o); } f.value = true; }
         else { f.value = !f.value; if (f.name) for (const o of fields) if (o !== f && o.name === f.name && o.kind === "check" && o.on === f.on) { o.value = f.value; drawField(o); } }
         markDirty(); drawField(f);
       };
-      inp.addEventListener("click", e => { e.stopPropagation(); toggle(); });
-      inp.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } else if ((e.key === "Delete" || e.key === "Backspace") && f.src !== "acro") removeField(f); });
+      const toggleU = () => { const snap = fields.filter(o => o.kind === "check" || o.kind === "radio").map(o => [o, o.value]); toggle(); pushUndo(() => { for (const [o, v] of snap) if (o.value !== v) { o.value = v; drawField(o); } markDirty(); }); };
+      inp.addEventListener("click", e => { e.stopPropagation(); toggleU(); });
+      inp.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleU(); } else if ((e.key === "Delete" || e.key === "Backspace") && f.src !== "acro") removeField(f); });
     }
     inp.addEventListener("focus", () => selField(f));
     el.append(inp);
@@ -870,7 +879,7 @@ function drawField(f, append) {
   el.style.left = f.x * zoom + "px"; el.style.top = f.y * zoom + "px"; el.style.width = f.w * zoom + "px"; el.style.height = f.h * zoom + "px";
   const inp = el.querySelector(".fi,.ck");
   if (f.kind === "text" || f.kind === "choice") styleText(f, inp);
-  else { inp.setAttribute("aria-checked", f.value); inp.innerHTML = f.value ? `<svg viewBox="0 0 100 100">${MARK[f.kind === "radio" ? "dot" : ckStyle]}</svg>` : ""; inp.title = f.printed && !f.value ? "Printed as ticked" : ""; }
+  else { inp.setAttribute("aria-checked", f.value); inp.innerHTML = f.printed ? (f.value ? "" : '<i class="wipe"></i>') : f.value ? `<svg viewBox="0 0 100 100">${MARK[f.kind === "radio" ? "dot" : ckStyle]}</svg>` : ""; inp.title = f.printed ? (f.value ? "Already ticked in the PDF: click to clear" : "Cleared: click to tick again") : ""; }
 }
 // European dates: digits are grouped as DD/MM/YYYY while typing ("15031990" -> "15/03/1990")
 function fmtDate(v, old = "") {
@@ -970,7 +979,7 @@ function placeField(p, e) {
   const [sx, sy] = pt(e); e.preventDefault();
   if (armed.type === "mark") {
     const s = 10, f = { id: uid(), key: p.key, kind: "check", src: "manual", x: sx - s / 2, y: sy - s / 2, w: s, h: s, value: true };
-    fields.push(f); drawField(f); markDirty(); formInfo(); return;
+    fields.push(f); drawField(f); markDirty(); formInfo(); pushUndo(() => removeField(f)); return;
   }
   const box = document.createElement("div"); box.className = "drag"; p.el.append(box);
   let ex = sx, ey = sy;
@@ -1008,7 +1017,9 @@ function setAcroValues(lib, list) {
 async function drawFlatFields(out, cp, vp, list, rot, font) {
   const { rgb, degrees } = PDFLib, ink = rgb(0.067, 0.067, 0.067);
   for (const f of list) {
-    if (f.kind === "check" && f.value) {
+    if (f.kind === "check" && f.printed) {
+      if (!f.value) { const i = Math.max(1, Math.min(f.w, f.h) * 0.14), [x1, y1] = vp.convertToPdfPoint(f.x + i, f.y + f.h - i), [x2, y2] = vp.convertToPdfPoint(f.x + f.w - i, f.y + i); cp.drawRectangle({ x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), color: rgb(1, 1, 1) }); }
+    } else if (f.kind === "check" && f.value) {
       const P = (u, v) => vp.convertToPdfPoint(f.x + u * f.w, f.y + v * f.h), th = Math.max(0.7, Math.min(f.w, f.h) * 0.12);
       const segs = ckStyle === "v" ? [[[0.18, 0.55], [0.42, 0.78]], [[0.42, 0.78], [0.84, 0.22]]] : [[[0.22, 0.22], [0.78, 0.78]], [[0.78, 0.22], [0.22, 0.78]]];
       for (const [a, b] of segs) { const [x1, y1] = P(...a), [x2, y2] = P(...b); cp.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: th, color: ink, lineCap: PDFLib.LineCapStyle.Round }); }
