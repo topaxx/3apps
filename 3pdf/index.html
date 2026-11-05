@@ -534,8 +534,8 @@ async function textLineFields(page, vp, p, shp = {}) {
     if (!prefix) prefix = (labs.find(l => l.prefix) || { prefix: "" }).prefix;
     if (cells && cells.filter(cl => hit(cl).length).length > cells.length / 3) continue; // a filled-in table, not an input
     if (!cells) { if (G.some(q => (q.x0 + q.x1) / 2 > c.x && (q.x0 + q.x1) / 2 < c.x + c.w)) continue; }
+    if (cells && cells.length < 2) continue; // every box already printed (e.g. a filled-in IBAN)
     const x = cells ? cells[0][0] : c.x, w = cells ? cells[cells.length - 1][1] - x : c.w;
-    if (cells && cells.length < 2) continue;
     const cellW = cells ? Math.min(...cells.map(([a, b]) => b - a)) : 0;
     const fs = Math.max(6, Math.min(13, c.h * 0.62, cells ? cellW * 1.05 : 99));
     const iban = lab.iban || /^B\s*E$/i.test(prefix);
@@ -676,7 +676,7 @@ function dateFields(lines) {
 
 // Flat PDFs: stroked rectangles, short horizontal / vertical lines and hairline fills in the vector drawing
 async function vectorShapes(page, vp) {
-  const ol = await page.getOperatorList(), rects = [], segs = [], vsegs = [], st = [];
+  const ol = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE }), rects = [], segs = [], vsegs = [], st = [];
   let ctm = [1, 0, 0, 1, 0, 0];
   const T = pts => pts.map(([x, y]) => apply(vp.transform, ...apply(ctm, x, y)));
   const bb = v => { const xs = v.map(q => q[0]), ys = v.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
@@ -717,7 +717,7 @@ async function vectorShapes(page, vp) {
       endPoly();
     }
   }
-  const boxes = rects.filter(({ w, h }) => w >= 5 && h >= 5 && w <= 17 && h <= 17 && Math.abs(w - h) <= Math.max(1.2, 0.15 * Math.max(w, h)));
+  const boxes = rects.filter(({ w, h }) => w >= 5 && h >= 5 && w <= 22 && h <= 22 && Math.abs(w - h) <= Math.max(1.2, 0.15 * Math.max(w, h)));
   return { boxes, combs: combRows(rects, vsegs), segs };
 }
 // a row of touching little boxes (or one box split by ticks) is one comb field, not many checkboxes
@@ -756,7 +756,7 @@ async function rasterBoxes(page) {
   const W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data, ink = new Uint8Array(W * H);
   for (let i = 0, j = 0; i < ink.length; i++, j += 4) ink[i] = d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11 < 150 ? 1 : 0;
   const seen = new Uint8Array(W * H), out = [], q = new Int32Array(W * H);
-  const lo = 5 * S, hi = 17 * S;
+  const lo = 5 * S, hi = 22 * S;
   for (let s = 0; s < ink.length; s++) {
     if (!ink[s] || seen[s]) continue;
     let qh = 0, qt = 0, x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0; q[qt++] = s; seen[s] = 1;
@@ -766,6 +766,7 @@ async function rasterBoxes(page) {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const k = yy * W + xx; if (ink[k] && !seen[k]) { seen[k] = 1; q[qt++] = k; } }
     }
     const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (x0 < 3 || y0 < 3 || x1 > W - 4 || y1 > H - 4) continue; // page-edge artefacts
     if (w < lo || h < lo || w > hi || h > hi || Math.abs(w - h) > Math.max(3, 0.15 * Math.max(w, h))) continue;
     // a frame: ink along all four sides
     const band = Math.max(2, Math.round(S * 0.9)); let t = 0, b = 0, l = 0, r = 0;
@@ -785,7 +786,7 @@ function inkInside(ink, W, x0, y0, x1, y1) {
 async function detectPage(p, keep) {
   const page = await sources[p.src].doc.getPage(p.idx + 1), vp = page.getViewport({ scale: 1 });
   const acro = await acroFields(page, vp, p);
-  if (acro.length) return acro;
+  // a page can mix real form widgets with printed boxes: detect both, and let the widgets win where they overlap
   const vec = await vectorShapes(page, vp), ras = await rasterBoxes(page);
   const inside = (b, c) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; return cx > c.x - 1 && cx < c.x + c.w + 1 && cy > c.y - 1 && cy < c.y + c.h + 1; };
   const boxes = [];
@@ -794,9 +795,12 @@ async function detectPage(p, keep) {
   for (const b of ras.boxes) add(b, b.ink);
   // drawn blank lines, minus the edges of boxes (Word draws checkboxes as four hairline fills)
   const segs = vec.segs.filter(s => ![...boxes, ...vec.combs].some(b => s.x0 > b.x - 2 && s.x1 < b.x + b.w + 2 && s.y > b.y - 2 && s.y < b.y + b.h + 2));
-  const texts = await textLineFields(page, vp, p, { segs, combs: vec.combs });
+  // a problem finding text lines must not cost the page its checkboxes
+  let texts = []; try { texts = await textLineFields(page, vp, p, { segs, combs: vec.combs }); } catch (e) { console.error(e); toast(`Text field detection failed on page ${p.idx + 1}; checkboxes still work`, 4000); }
   const checks = boxes.map(b => ({ id: uid(), key: p.key, kind: "check", src: "auto", x: b.x, y: b.y, w: b.w, h: b.h, value: b.inkR > 0.12, printed: b.inkR > 0.12 }));
-  return [...texts, ...checks];
+  const wr = (await page.getAnnotations()).filter(a => a.subtype === "Widget").map(a => { const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect); return { x: Math.min(x1, x2) - 2, y: Math.min(y1, y2) - 2, w: Math.abs(x2 - x1) + 4, h: Math.abs(y2 - y1) + 4 }; });
+  const hit = f => [...acro, ...wr].some(a => f.x < a.x + a.w && a.x < f.x + f.w && f.y < a.y + a.h && a.y < f.y + f.h);
+  return [...acro, ...[...texts, ...checks].filter(f => !hit(f))];
 }
 async function detectSource(si, again) {
   const mine = pages.filter(p => p.src === si); if (!mine.length) return;
