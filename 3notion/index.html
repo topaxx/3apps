@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>3notion</title>
 <style>
 :root{--bg:#fff;--side:#f7f7f5;--text:#37352f;--muted:#9b9a97;--hover:#ebebea;--active:#e3e2e0;--border:#e9e9e7;--accent:#2383e2}
 body.dark{--bg:#191919;--side:#202020;--text:#e6e6e4;--muted:#7f7f7c;--hover:#2c2c2c;--active:#373737;--border:#2f2f2f;--accent:#529cca}
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex}
-#side{width:270px;min-width:270px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;height:100dvh;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
+#side{width:270px;min-width:270px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;height:100dvh}
 #side header{padding:14px 12px 8px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;border-radius:4px;padding:3px 6px}
 button:hover{background:var(--hover)}
@@ -30,7 +30,7 @@ button:hover{background:var(--hover)}
 .note:hover{background:var(--hover)}.note.active{background:var(--active)}.note .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts button{padding:0 4px;font-size:12px}
 #side footer{border-top:1px solid var(--border);padding:8px;display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
-#main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#main{flex:1;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 #toolbar{display:flex;gap:2px;padding:8px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center}
 #toolbar button{min-width:30px;font-size:14px}#toolbar button.on{background:var(--accent);color:#fff}#toolbar select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:3px;margin-left:auto}
 #page{flex:1;overflow:auto}#inner{max-width:760px;margin:0 auto;padding:48px 48px 120px}
@@ -135,18 +135,95 @@ body.dark #dash .dov .dh span{background:#6e3030;color:#ffd0cc}body.dark #dash .
 .padp button,.pdel{border:1px solid var(--border)!important}.pdel{color:var(--ov)}
 .pBefore{box-shadow:inset 0 2px 0 var(--accent)}.pAfter{box-shadow:inset 0 -2px 0 var(--accent)}
 #pview .padd{color:var(--muted);margin-top:6px}
+/* Mobile menu button */
+#menuBtn{display:none;font-size:20px;padding:4px 8px;margin-right:8px;border:1px solid var(--border);background:var(--bg)}
+#sideClose{display:none;position:absolute;top:12px;right:10px;font-size:18px;padding:4px 8px;z-index:2}
+#sideOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10}
+/* Share button and modal */
+#shareBtn{padding:4px 10px;border:1px solid var(--border);background:var(--bg);font-size:13px;white-space:nowrap}
+#noteHeader{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#noteHeader #title{flex:1;margin-bottom:0}
+#shareMod{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:15}
+#shareMod .sbox{background:var(--bg);border-radius:12px;padding:20px;width:min(360px,90vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#shareMod h3{margin:0 0 12px;font-size:18px}
+#shareMod .sclose{position:absolute;top:12px;right:16px;font-size:20px;padding:4px 8px}
+#shareMod .srow{margin:10px 0}
+#shareMod .sbtn{display:block;width:100%;padding:10px 14px;margin:8px 0;border:1px solid var(--border);background:var(--bg);border-radius:6px;font-size:14px;text-align:center;cursor:pointer}
+#shareMod .sbtn:hover{background:var(--hover)}
+#shareMod .sbtn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#shareMod .sqr{display:flex;justify-content:center;margin:14px 0}
+#shareMod .sqr canvas{border-radius:8px;border:1px solid var(--border)}
+#shareMod .snote{font-size:12px;color:var(--muted);margin-top:8px}
+#shareMod .serr{color:#e03e3e;font-size:13px;margin:8px 0}
+/* Import modal */
+#importMod{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:16}
+#importMod .ibox{background:var(--bg);border-radius:12px;padding:20px;width:min(400px,90vw);max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#importMod h3{margin:0 0 8px;font-size:18px}
+#importMod .iprev{background:var(--side);border:1px solid var(--border);border-radius:6px;padding:12px;max-height:200px;overflow:auto;margin:10px 0;font-size:13px}
+#importMod .iprev .ititle{font-weight:700;font-size:16px;margin-bottom:6px}
+#importMod .ibtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#importMod .ibtns button{flex:1;min-width:100px;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:14px;cursor:pointer}
+#importMod .ibtns .iprim{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Mobile styles */
+@media(max-width:700px){
+ #side{position:fixed;left:0;top:0;bottom:0;z-index:11;transform:translateX(-100%);transition:transform .25s ease;border-right:none;box-shadow:4px 0 20px rgba(0,0,0,.2)}
+ #side.open{transform:translateX(0)}
+ #sideOverlay.show{display:block}
+ #menuBtn{display:block}
+ #sideClose{display:block}
+ #toolbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 10px}
+ #toolbar::-webkit-scrollbar{display:none}
+ #toolbar button,#toolbar select{flex-shrink:0}
+ #inner{margin:12px 8px 24px;padding:24px 16px 80px;border-radius:6px}
+ #title{font-size:28px}
+ #editor{padding-left:20px;margin-left:-20px;font-size:16px}
+ #editor h1::before,#editor h2::before,#editor h3::before{left:-18px;opacity:1}
+ #editor table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%!important}
+ #editor table tbody{display:table;min-width:100%}
+ .tui{padding:8px;min-width:32px;min-height:32px}
+ .tgrip{width:12px}
+ #dash{margin:12px 8px 0;padding:12px 14px}
+ #page{background:var(--side)}
+ body.dark #page{background:#151515}
+ #pview .prow{flex-wrap:wrap}
+ .pfreq{width:100%;justify-content:flex-start;padding:4px 0 0}
+ .pfreq select,.pfreq input{font-size:14px;padding:4px 6px}
+ .pmeta{font-size:12px}
+ #hlMenu{position:fixed;left:10px!important;right:10px;top:auto!important;bottom:60px;width:auto;max-width:none}
+ #tmenu{position:fixed;left:10px;right:10px;bottom:10px;top:auto!important;width:auto;max-height:60vh}
+ .cathead .acts,.note .acts{opacity:1}
+ .note{padding:6px 6px 6px 24px}
+ #newRow{flex-direction:column;gap:8px}
+ #newPer{text-align:center}
+ #modal{width:90vw;max-width:360px}
+ #shareMod .sbox,#importMod .ibox{width:92vw}
+ #noteHeader{flex-wrap:wrap}
+ #noteHeader #title{width:100%;order:1}
+ #shareBtn{order:2;margin-top:4px}
+ #side footer{padding:10px 8px 16px}
+ input,textarea,select,[contenteditable]{font-size:16px!important}
+}
+/* Touch: show table controls on tap */
+@media(hover:none){
+ .cathead .acts,.note .acts{opacity:1}
+ #editor h1::before,#editor h2::before,#editor h3::before{opacity:1}
+ ul.toggle>li::before{font-size:.85em}
+}
 </style></head><body>
-<aside id="side"><header><span>📝 3notion</span><button id="addCat" title="New category">＋ Category</button></header>
+<div id="sideOverlay"></div>
+<aside id="side"><header><span>📝 3notion</span><button id="addCat" title="New category">＋ Category</button><button id="sideClose" title="Close menu">✕</button></header>
 <div id="banner" hidden></div><div id="newRow"><button id="newNote" title="New note (Alt+N)">＋ New note</button><button id="newPer" title="New periodic checklist: tasks that repeat and remember when you last did them">↻ Periodic checklist</button></div><input id="search" placeholder="Search…"><div id="tree"></div>
 <footer><button id="exp">⬇ Export</button><button id="imp">⬆ Import</button><button id="theme">🌙 Dark</button><input type="file" id="file" accept=".json,application/json" hidden></footer></aside>
-<main id="main"><div id="toolbar">
+<main id="main"><div id="toolbar"><button id="menuBtn" title="Open menu">☰</button>
 <button data-c="bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-c="italic" title="Italic (Ctrl+I)"><i>I</i></button><button data-c="underline" title="Underline (Ctrl+U)"><u>U</u></button>
 <button data-b="H1" title="Heading 1 (Ctrl+1 or Ctrl+Shift+1)">H1</button><button data-b="H2" title="Heading 2 (Ctrl+2 or Ctrl+Shift+2)">H2</button><button data-b="H3" title="Heading 3 (Ctrl+3 or Ctrl+Shift+3)">H3</button><button data-b="P" title="Normal text (Ctrl+0 or Ctrl+Shift+0)">¶</button>
 <button data-c="insertUnorderedList" title="Bulleted list (Ctrl+L or Ctrl+Shift+8)">• List</button><button data-c="insertOrderedList" title="Numbered list (Ctrl+Shift+L or Ctrl+Shift+7)">1. List</button>
 <button id="toggleBtn" title="Toggle list (type &quot;&gt; &quot; at line start). Ctrl+G groups the selected lines into a toggle, Ctrl+Shift+G ungroups">▸ Toggle</button><button id="todoBtn" title="To-do list (Ctrl+Shift+9)">☑ To-do</button><button id="imgBtn" title="Insert image (or paste/drag an image)">🖼 Image</button><input type="file" id="imgFile" accept="image/*" multiple hidden><button id="tblBtn" title="Insert table (3×3)">▦ Table</button><span id="hlWrap"><button id="hlBtn" title="Highlight (Ctrl+Shift+H)">🖍 Highlight</button><button id="hlDrop" title="Highlight color">▾</button><div id="hlMenu" hidden></div></span><button id="linkBtn" title="Insert link (Ctrl+K)">🔗 Link</button><span id="status"></span>
 <select id="moveSel" title="Move to"></select><button id="todayBtn" title="Show/hide the Today dashboard">📋 Today<span class="cnt" hidden></span></button></div>
 <div id="page"><div id="dash" hidden></div><div id="inner"><div id="empty">Select or create a note</div>
-<div id="noteView" hidden><input id="title" placeholder="Untitled"><div id="editor" contenteditable="true" data-ph="Start typing… (tip: # , ## , - , 1. , [] )"></div><div id="pview" hidden></div></div></div></div></main>
+<div id="noteView" hidden><div id="noteHeader"><input id="title" placeholder="Untitled"><button id="shareBtn" title="Share this page">📤 Share</button></div><div id="editor" contenteditable="true" data-ph="Start typing… (tip: # , ## , - , 1. , [] )"></div><div id="pview" hidden></div></div></div></div></main>
+<div id="shareMod" hidden></div>
+<div id="importMod" hidden></div>
 <div id="imgbar" hidden><button data-w="25">25%</button><button data-w="50">50%</button><button data-w="75">75%</button><button data-w="100">100%</button><span class="sep"></span><button data-al="left" title="Align left">⇤</button><button data-al="center" title="Center">↔</button><button data-al="right" title="Align right">⇥</button><span class="sep"></span><button data-del="1" title="Delete image">🗑</button></div><div id="imgres" hidden title="Drag to resize"></div><div id="dropInd" hidden></div>
 <div id="tblui" hidden><div class="tui" id="tRowH" title="Row options">⋮⋮</div><div class="tui" id="tColH" title="Column options">⋮⋮</div><div class="tui plus" id="tAddR" title="Add row">＋</div><div class="tui plus" id="tAddC" title="Add column">＋</div><div id="tGrips"></div></div><div id="tmenu" hidden></div><button id="cbtn" hidden title="Color selected cells">🎨 Color</button><div id="cmenu" hidden></div>
 <div id="modalBg" hidden><div id="modal"><div id="mMsg"></div><input id="mIn"><div class="btns"><button id="mCancel">Cancel</button><button id="mOk" class="ok">OK</button></div></div></div>
@@ -760,6 +837,117 @@ function updBadges(){document.querySelectorAll('#tree .note[data-id]').forEach(n
  let o=0,td=0;n.tasks.forEach(t=>{const s=tState(t);if(s.st==='overdue')o++;else if(s.st==='today')td++});b.hidden=!(o+td);b.textContent=o+td;b.classList.toggle('ov',o>0);b.title=`${o} overdue, ${td} due today`})}
 function refreshAll(){const n=cur(),v=$('#pview');if(isP(n)&&!v.hidden){if(v.dataset.n!==n.id||v.querySelectorAll('.ptask').length!==n.tasks.length)renderP();else v.querySelectorAll('.ptask').forEach(r=>{const t=n.tasks.find(x=>x.id===r.dataset.id);if(t){const a=document.activeElement,keep=r.querySelector('.pdet').contains(a);if(keep){const s=tState(t);r.className='ptask st-'+s.st+' open';r.querySelector('.pcb').checked=s.checked;r.querySelector('.plast').textContent=lastTxt(t);r.querySelector('.pdue').textContent=dueTxt(s)}else rowState(r,t)}})}renderDash();updBadges()}
 $('#todayBtn').onclick=()=>{D.dash=!dashOn();save();renderDash()};
-loadData().then(d=>{if(d&&Array.isArray(d.cats)&&Array.isArray(d.notes))D=d;normP();applyTheme();render();open();refreshAll();document.body.dataset.ready='1'});
+
+// ===== Mobile sidebar =====
+function openSide(){$('#side').classList.add('open');$('#sideOverlay').classList.add('show')}
+function closeSide(){$('#side').classList.remove('open');$('#sideOverlay').classList.remove('show')}
+$('#menuBtn').onclick=openSide;
+$('#sideClose').onclick=closeSide;
+$('#sideOverlay').onclick=closeSide;
+function isMobile(){return window.innerWidth<=700}
+const origOpen=open;
+open=function(){origOpen();if(isMobile()&&cur())closeSide()};
+// Swipe to close sidebar
+let touchStartX=0,touchStartY=0,touchEl=null;
+$('#side').addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;touchEl=e.target},{passive:true});
+$('#side').addEventListener('touchend',e=>{if(!touchEl)return;const dx=e.changedTouches[0].clientX-touchStartX,dy=Math.abs(e.changedTouches[0].clientY-touchStartY);if(dx<-50&&dy<50&&touchStartX<120)closeSide();touchEl=null},{passive:true});
+
+// ===== Compression helpers (deflate-raw + base64url) =====
+const b64u={enc(b){let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}};
+async function compress(str){if(typeof CompressionStream==='undefined')return null;
+ const enc=new TextEncoder().encode(str);const cs=new CompressionStream('deflate-raw');const wr=cs.writable.getWriter();wr.write(enc);wr.close();
+ const rd=cs.readable.getReader();const ch=[];let r;while(!(r=await rd.read()).done)ch.push(r.value);
+ const out=new Uint8Array(ch.reduce((a,c)=>a+c.length,0));let o=0;for(const c of ch){out.set(c,o);o+=c.length}return b64u.enc(out)}
+async function decompress(b64){if(typeof DecompressionStream==='undefined')return null;
+ const data=b64u.dec(b64);const ds=new DecompressionStream('deflate-raw');const wr=ds.writable.getWriter();wr.write(data);wr.close();
+ const rd=ds.readable.getReader();const ch=[];let r;while(!(r=await rd.read()).done)ch.push(r.value);
+ const out=new Uint8Array(ch.reduce((a,c)=>a+c.length,0));let o=0;for(const c of ch){out.set(c,o);o+=c.length}return new TextDecoder().decode(out)}
+
+// ===== QR Code generator (embedded, no external service) =====
+function qrCode(text,size){
+ const EC={L:1,M:0,Q:3,H:2},MODE_BYTE=4;
+ function getVersion(len){for(let v=1;v<=40;v++){const cap=[0,0,17,32,53,78,106,134,154,192,230,271,321,367,425,458,520,586,644,718,792,858,929,1003,1091,1171,1273,1367,1465,1528,1628,1732,1840,1952,2068,2188,2303,2431,2563,2699,2809][v];if(cap&&len<=cap)return v}return 0}
+ const ver=getVersion(text.length);if(!ver)return null;
+ const mods=17+ver*4,matrix=Array.from({length:mods},()=>Array(mods).fill(null));
+ function set(r,c,v){if(r>=0&&r<mods&&c>=0&&c<mods&&matrix[r][c]===null)matrix[r][c]=v?1:0}
+ function pat(r,c,s){for(let dr=-s;dr<=s;dr++)for(let dc=-s;dc<=s;dc++){const m=Math.max(Math.abs(dr),Math.abs(dc));set(r+dr,c+dc,m!==s-1)}}
+ pat(3,3,3);pat(3,mods-4,3);pat(mods-4,3,3);
+ for(let i=0;i<mods;i++){set(6,i,(i+1)%2);set(i,6,(i+1)%2)}
+ set(mods-8,8,1);
+ if(ver>=7){const info=[0x07c94,0x085bc,0x09a99,0x0a4d3,0x0bbf6,0x0c762,0x0d847,0x0e60d,0x0f928,0x10b78,0x1145d,0x12a17,0x13532,0x149a6,0x15683,0x168c9,0x177ec,0x18ec4,0x191e1,0x1afab,0x1b08e,0x1cc1a,0x1d33f,0x1ed75,0x1f250,0x209d5,0x216f0,0x228ba,0x2379f,0x24b0b,0x2542e,0x26a64,0x27541,0x28c69][ver-7]||0;
+  for(let i=0;i<18;i++){const bit=(info>>i)&1;set(Math.floor(i/3),mods-11+(i%3),bit);set(mods-11+(i%3),Math.floor(i/3),bit)}}
+ const algn=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]][ver];
+ for(const r of algn)for(const c of algn)if(matrix[r]&&matrix[r][c]===null)pat(r,c,2);
+ const enc=new TextEncoder().encode(text),bits=[];
+ bits.push(...[0,1,0,0]);
+ const clen=ver<10?8:16;for(let i=clen-1;i>=0;i--)bits.push((enc.length>>i)&1);
+ for(const b of enc)for(let i=7;i>=0;i--)bits.push((b>>i)&1);
+ const totalCw=[0,0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532][ver]*8;
+ bits.push(0,0,0,0);while(bits.length%8)bits.push(0);
+ const pad=[0xec,0x11];while(bits.length<totalCw){bits.push(...pad[0].toString(2).padStart(8,'0').split('').map(Number));if(bits.length<totalCw)bits.push(...pad[1].toString(2).padStart(8,'0').split('').map(Number))}
+ let pos=0,up=true,col=mods-1;
+ while(col>0){if(col===6)col--;for(let r=up?mods-1:0;up?r>=0:r<mods;r+=up?-1:1){for(let d=0;d<2;d++){const c=col-d;if(matrix[r][c]===null){matrix[r][c]=bits[pos++]||0}}}up=!up;col-=2}
+ const fmtBits=[0x5412,0x5125,0x5e7c,0x5b4b,0x45f9,0x40ce,0x4f97,0x4aa0,0x77c4,0x72f3,0x7daa,0x789d,0x662f,0x6318,0x6c41,0x6976,0x1689,0x13be,0x1ce7,0x19d0,0x0762,0x0255,0x0d0c,0x083b,0x355f,0x3068,0x3f31,0x3a06,0x24b4,0x2183,0x2eda,0x2bed][0];
+ for(let i=0;i<15;i++){const bit=(fmtBits>>i)&1;if(i<6)matrix[i][8]=bit;else if(i<8)matrix[i+1][8]=bit;else matrix[mods-15+i][8]=bit;
+  if(i<8)matrix[8][mods-i-1]=bit;else if(i<9)matrix[8][15-i]=bit;else matrix[8][14-i]=bit}
+ const cv=document.createElement('canvas');cv.width=cv.height=size;const ctx=cv.getContext('2d');const cell=size/mods;ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
+ for(let r=0;r<mods;r++)for(let c=0;c<mods;c++)if(matrix[r][c])ctx.fillRect(c*cell,r*cell,cell+.5,cell+.5);
+ return cv}
+
+// ===== Share page =====
+async function shareNote(){
+ const n=cur();if(!n)return;
+ const data={v:1,id:n.id,title:n.title,html:n.html,type:n.type||'note'};
+ if(isP(n)){data.tasks=n.tasks}
+ const json=JSON.stringify(data);
+ let encoded=null,tooBig=false;
+ try{encoded=await compress(json)}catch(e){}
+ if(!encoded){try{encoded='r:'+btoa(unescape(encodeURIComponent(json)))}catch(e){}}
+ const url=location.origin+location.pathname+'#share='+encoded;
+ if(url.length>2048)tooBig=true;
+ const qr=tooBig?null:qrCode(url,180);
+ const sm=$('#shareMod');sm.hidden=false;
+ sm.innerHTML=`<div class="sbox" style="position:relative"><button class="sclose" title="Close">✕</button><h3>📤 Share "${esc(n.title||'Untitled')}"</h3>`+
+  (tooBig?`<div class="serr">This page is too large for a QR code or URL (e.g. large images). Use the JSON export below instead.</div>`:`<div class="sqr"></div>`)+
+  `<button class="sbtn primary" id="scopy">📋 Copy link</button>`+
+  (typeof navigator.share==='function'?`<button class="sbtn" id="snative">📱 Share via device</button>`:'')+
+  `<button class="sbtn" id="sjson">💾 Export as JSON file</button>`+
+  `<div class="snote">Anyone with this link can view the page. Data is encoded in the URL, not stored online.</div></div>`;
+ if(qr)sm.querySelector('.sqr').appendChild(qr);
+ sm.querySelector('.sclose').onclick=()=>sm.hidden=true;
+ sm.querySelector('#scopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied!')}catch(e){prompt('Copy this link:',url)}};
+ const nat=sm.querySelector('#snative');if(nat)nat.onclick=()=>navigator.share({title:n.title||'3notion page',url}).catch(()=>{});
+ sm.querySelector('#sjson').onclick=()=>{const b=new Blob([json],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(n.title||'page').replace(/[^a-z0-9]/gi,'_')+'.json';a.click()};
+ sm.onclick=e=>{if(e.target===sm)sm.hidden=true}}
+$('#shareBtn').onclick=shareNote;
+
+// ===== Import from #share= URL =====
+async function checkShareURL(){
+ const h=location.hash;if(!h.startsWith('#share='))return;
+ const enc=h.slice(7);let json=null;
+ try{if(enc.startsWith('r:'))json=decodeURIComponent(escape(atob(enc.slice(2))));else json=await decompress(enc)}catch(e){}
+ if(!json){toast('Could not decode shared page');history.replaceState(null,'',location.pathname+location.search);return}
+ let data;try{data=JSON.parse(json)}catch(e){toast('Invalid share data');history.replaceState(null,'',location.pathname+location.search);return}
+ showImportModal(data)}
+function showImportModal(data){
+ const im=$('#importMod');im.hidden=false;
+ const prev=data.html?data.html.replace(/<[^>]+>/g,' ').slice(0,300):'';const isPer=data.type==='periodic';
+ im.innerHTML=`<div class="ibox"><h3>📥 Shared Page</h3><div class="iprev"><div class="ititle">${isPer?'<span class="picon">↻</span> ':''}${esc(data.title||'Untitled')}</div><div>${esc(prev)}${prev.length>=300?'…':''}</div>${isPer&&data.tasks?`<div style="margin-top:8px;color:var(--muted)">${data.tasks.length} task(s)</div>`:''}</div>`+
+  `<div class="ibtns"><button id="idismiss">Dismiss</button><button id="isave" class="iprim">Save to my notes</button></div></div>`;
+ const dismiss=()=>{im.hidden=true;history.replaceState(null,'',location.pathname+location.search)};
+ im.querySelector('#idismiss').onclick=dismiss;
+ im.onclick=e=>{if(e.target===im)dismiss()};
+ im.querySelector('#isave').onclick=()=>{
+  const existing=D.notes.find(x=>x.id===data.id);
+  if(existing){existing.title=data.title;existing.html=data.html;if(isPer&&data.tasks)existing.tasks=data.tasks;existing.updated=Date.now();toast('Updated existing note')}
+  else{const cat=D.cats[0]?.id||uid();if(!D.cats.length)D.cats.push({id:cat,name:'General',collapsed:false});
+   const n={id:data.id||uid(),cat,title:data.title||'Shared page',html:data.html||'',updated:Date.now()};
+   if(isPer){n.type='periodic';n.tasks=data.tasks||[newTask(null)]}
+   D.notes.push(n);D.current=n.id;toast('Saved to notes')}
+  save();render();open();refreshAll();dismiss()}}
+
+loadData().then(d=>{if(d&&Array.isArray(d.cats)&&Array.isArray(d.notes))D=d;normP();applyTheme();render();open();refreshAll();document.body.dataset.ready='1';checkShareURL()});
 window.addEventListener('focus',()=>refreshAll());setInterval(()=>refreshAll(),60000);
+window.addEventListener('hashchange',checkShareURL);
 </script></body></html>
